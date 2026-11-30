@@ -53,6 +53,17 @@ export function ProfileForm({ defaultValues }: { defaultValues: ArtistProfileInp
           {errors.instagram && <p className="text-sm text-destructive">{errors.instagram.message}</p>}
         </div>
       </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="portfolioUrl">Portafolio</Label>
+        <Input
+          id="portfolioUrl"
+          type="url"
+          placeholder="https://"
+          aria-invalid={!!errors.portfolioUrl}
+          {...register("portfolioUrl")}
+        />
+        {errors.portfolioUrl && <p className="text-sm text-destructive">{errors.portfolioUrl.message}</p>}
+      </div>
       {feedback?.error && (
         <p role="alert" className="text-sm text-destructive">
           {feedback.error}

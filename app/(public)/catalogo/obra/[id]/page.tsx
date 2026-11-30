@@ -106,6 +106,16 @@ async function ArtworkDetail({ params }: { params: Promise<{ id: string }> }) {
               @{instagram}
             </a>
           )}
+          {artwork.artist.portfolio_url && (
+            <a
+              href={artwork.artist.portfolio_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-mono text-xs uppercase tracking-[0.14em] underline underline-offset-8"
+            >
+              Portafolio
+            </a>
+          )}
         </section>
       </div>
     </main>

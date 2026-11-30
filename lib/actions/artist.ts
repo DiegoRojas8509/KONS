@@ -19,7 +19,7 @@ export async function updateArtistProfile(input: ArtistProfileInput): Promise<Ac
   } = await supabase.auth.getUser()
   if (!user) return { error: "Tu sesión expiró. Vuelve a iniciar sesión." }
 
-  // RLS + column grants only allow the owner to change these five columns.
+  // RLS + column grants only allow the owner to change these profile columns.
   const { data, error } = await supabase
     .from("artists")
     .update(toArtistProfileRow(parsed.data))

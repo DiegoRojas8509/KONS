@@ -16,7 +16,7 @@ export type PublicArtwork = {
   dominant_palette: string[]
   recommended_spaces: string[]
   monthly_rent: number
-  artist: { display_name: string; bio: string | null; statement: string | null; city: string | null; instagram: string | null }
+  artist: { display_name: string; bio: string | null; statement: string | null; city: string | null; instagram: string | null; portfolio_url: string | null }
   images: { id: string; url: string }[]
   collection: { slug: string; title: string } | null
 }
@@ -27,7 +27,7 @@ export const getPublicArtwork = cache(async (id: string): Promise<PublicArtwork 
   const { data } = await supabase
     .from("artworks")
     .select(
-      "id, title, technique, year, width_cm, height_cm, depth_cm, orientation, dominant_palette, recommended_spaces, monthly_rent, artists(display_name, bio, statement, city, instagram)",
+      "id, title, technique, year, width_cm, height_cm, depth_cm, orientation, dominant_palette, recommended_spaces, monthly_rent, artists(display_name, bio, statement, city, instagram, portfolio_url)",
     )
     .eq("id", id)
     .eq("status", "approved")

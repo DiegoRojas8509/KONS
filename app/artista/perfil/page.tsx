@@ -7,7 +7,7 @@ import { getCurrentArtist } from "@/lib/data/artist"
 export const metadata: Metadata = { title: "Mi perfil · KONS" }
 
 export default async function ArtistProfilePage() {
-  // The layout gate guarantees an approved artist here.
+  // The layout gate guarantees a pending or approved artist here.
   const artist = await getCurrentArtist()
   if (!artist) return null
 
@@ -26,6 +26,7 @@ export default async function ArtistProfilePage() {
           statement: artist.statement ?? "",
           city: artist.city ?? "",
           instagram: artist.instagram ? `@${artist.instagram}` : "",
+          portfolioUrl: artist.portfolio_url ?? "",
         }}
       />
     </main>

@@ -5,7 +5,7 @@ import type { Tables } from "@/lib/supabase/database.types"
 
 export type CurrentArtist = Pick<
   Tables<"artists">,
-  "id" | "display_name" | "bio" | "statement" | "city" | "instagram" | "status"
+  "id" | "display_name" | "bio" | "statement" | "city" | "instagram" | "portfolio_url" | "status"
 > & { rejectionNote: string | null }
 
 // The signed-in user's artist record (RLS only lets them read their own) plus the latest rejection reason, if any.
@@ -18,7 +18,7 @@ export const getCurrentArtist = cache(async (): Promise<CurrentArtist | null> =>
 
   const { data: artist } = await supabase
     .from("artists")
-    .select("id, display_name, bio, statement, city, instagram, status")
+    .select("id, display_name, bio, statement, city, instagram, portfolio_url, status")
     .eq("profile_id", user.id)
     .maybeSingle()
   if (!artist) return null
