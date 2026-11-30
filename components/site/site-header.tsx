@@ -1,9 +1,8 @@
 import Link from "next/link"
+import { Suspense } from "react"
 
+import { AccountNav, GuestNav, navLink } from "@/components/site/account-nav"
 import { Wordmark } from "@/components/site/wordmark"
-
-const navLink =
-  "font-mono text-[0.68rem] uppercase tracking-[0.12em] text-ink underline-offset-8 hover:underline focus-visible:underline sm:text-xs sm:tracking-[0.14em]"
 
 // Minimal editorial nav. Wide screens: mono caps on both sides of a centered wordmark.
 // Phones: wordmark on the left, every link on the right (there is no room for the split).
@@ -23,12 +22,9 @@ export function SiteHeader() {
           <Link href="/catalogo" className={`${navLink} sm:hidden`}>
             Catálogo
           </Link>
-          <Link href="/registro" className={navLink}>
-            Soy artista
-          </Link>
-          <Link href="/login" className={navLink}>
-            Entrar
-          </Link>
+          <Suspense fallback={<GuestNav />}>
+            <AccountNav />
+          </Suspense>
         </nav>
       </div>
     </header>
