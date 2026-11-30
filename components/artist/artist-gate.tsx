@@ -15,7 +15,7 @@ function Screen({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-// Everything under /artista renders only for approved artists; the rest see their review status.
+// Pending and approved artists use the panel (pending ones see a review banner); rejected ones see the reason.
 export async function ArtistGate({ children }: { children: ReactNode }) {
   const artist = await getCurrentArtist()
 
@@ -27,13 +27,6 @@ export async function ArtistGate({ children }: { children: ReactNode }) {
     )
   }
 
-  if (artist.status === "pending") {
-    return (
-      <Screen title="Tu cuenta está en revisión">
-        <p className="text-muted-foreground">Gracias, {artist.display_name}. Vuelve a entrar más tarde para ver el resultado.</p>
-      </Screen>
-    )
-  }
 
   if (artist.status === "rejected") {
     return (
@@ -42,6 +35,17 @@ export async function ArtistGate({ children }: { children: ReactNode }) {
         <blockquote className="border-l-2 pl-4">{artist.rejectionNote ?? "Sin motivo registrado."}</blockquote>
         <p className="text-sm text-muted-foreground">Si crees que es un error, escríbenos para aclararlo.</p>
       </Screen>
+    )
+  }
+
+  if (artist.status === "pending") {
+    return (
+      <>
+        <p role="status" className="border-b border-border bg-paper-2 px-6 py-3 text-center font-mono text-xs uppercase tracking-[0.14em]">
+          Tu cuenta está en revisión
+        </p>
+        {children}
+      </>
     )
   }
 

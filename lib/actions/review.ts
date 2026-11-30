@@ -22,6 +22,7 @@ export async function reviewEntity(input: ReviewInput): Promise<{ error: string 
 
   if (error) {
     if (error.code === "42501") return { error: "No tienes permiso para revisar." }
+    if (error.message === "artist not approved") return { error: "Primero aprueba al artista." }
     if (error.code === "P0002") return { error: "Esta solicitud ya fue resuelta o no existe." }
     return { error: "No pudimos guardar la decisión. Inténtalo de nuevo." }
   }

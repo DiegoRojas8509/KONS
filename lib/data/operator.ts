@@ -75,7 +75,7 @@ export async function countPending(): Promise<{ artists: number; artworks: numbe
 
 export type ArtistForReview = Pick<
   Tables<"artists">,
-  "id" | "display_name" | "bio" | "statement" | "city" | "instagram" | "status" | "created_at"
+  "id" | "display_name" | "bio" | "statement" | "city" | "instagram" | "portfolio_url" | "status" | "created_at"
 > & { email: string | null; full_name: string | null }
 
 export async function getArtistForReview(id: string): Promise<ArtistForReview | null> {
@@ -83,7 +83,7 @@ export async function getArtistForReview(id: string): Promise<ArtistForReview | 
   const { data } = await supabase
     .from("artists")
     .select(
-      "id, display_name, bio, statement, city, instagram, status, created_at, profiles!artists_profile_id_fkey(email, full_name)",
+      "id, display_name, bio, statement, city, instagram, portfolio_url, status, created_at, profiles!artists_profile_id_fkey(email, full_name)",
     )
     .eq("id", id)
     .maybeSingle()
@@ -108,23 +108,36 @@ export type ArtworkForReview = Pick<
   | "sale_price"
   | "status"
   | "created_at"
-> & { artist_id: string; artist_name: string }
+> & { artist_id: string; artist_name: string; artist_status: Tables<"artists">["status"] | null }
 
 export async function getArtworkForReview(id: string): Promise<ArtworkForReview | null> {
   const supabase = await createClient()
   const { data } = await supabase
     .from("artworks")
     .select(
-      "id, title, technique, year, width_cm, height_cm, depth_cm, orientation, dominant_palette, recommended_spaces, monthly_rent, sale_price, status, created_at, artist_id, artists(display_name)",
+      "id, title, technique, year, width_cm, height_cm, depth_cm, orientation, dominant_palette, recommended_spaces, monthly_rent, sale_price, status, created_at, artist_id, artists(display_name, status)",
     )
     .eq("id", id)
     .maybeSingle()
   if (!data) return null
   const { artists, ...artwork } = data
-  return { ...artwork, artist_name: artists?.display_name ?? "—" }
+  return { ...artwork, artist_name: artists?.display_name ?? "—", artist_status: artists?.status ?? null }
 }
 
-export type ReviewLog =Pick<Tables<"review_logs">, "id" | "decision" | "notes" | "created_at">
+export type ArtistArtwork = Pick<Tables<"artworks">, "id" | "title" | "status">
+
+// Everything an artist sent (signup brings several works at once), so the operator reviews it in one pass.
+export async function listArtistArtworks(artistId: string): Promise<ArtistArtwork[]> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from("artworks")
+    .select("id, title, status")
+    .eq("artist_id", artistId)
+    .order("created_at", { ascending: true })
+  return data ?? []
+}
+
+export type ReviewLog = Pick<Tables<"review_logs">, "id" | "decision" | "notes" | "created_at">
 
 export async function listReviewLogs(entityType: "artist" | "artwork", entityId: string): Promise<ReviewLog[]> {
   const supabase = await createClient()

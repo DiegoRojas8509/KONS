@@ -20,10 +20,10 @@ const BUCKET = "artworks"
 export type UploadTicket = { path: string; token: string }
 type Failure = { error: string }
 
-// Loads the artwork only if it belongs to the signed-in approved artist and can still be edited.
+// Loads the artwork only if it belongs to the signed-in active (pending or approved) artist and can still be edited.
 async function loadEditableArtwork(artworkId: string) {
   const artist = await getCurrentArtist()
-  if (!artist || artist.status !== "approved") return null
+  if (!artist || artist.status === "rejected") return null
   const supabase = await createClient()
   const { data } = await supabase
     .from("artworks")

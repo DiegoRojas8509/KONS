@@ -4,7 +4,8 @@ import { notFound } from "next/navigation"
 
 import { ReviewHistory } from "@/components/operator/review-history"
 import { ReviewForm } from "@/components/operator/review-form"
-import { getArtistForReview, listReviewLogs } from "@/lib/data/operator"
+import { ARTWORK_STATUS_LABELS } from "@/lib/constants/artwork"
+import { getArtistForReview, listArtistArtworks, listReviewLogs } from "@/lib/data/operator"
 import { isUuid } from "@/lib/validations/artwork"
 
 export const metadata: Metadata = { title: "Revisar artista · KONS" }
@@ -23,7 +24,11 @@ function Field({ label, value }: { label: string; value: string | null }) {
 export default async function ReviewArtistPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   if (!isUuid(id)) notFound()
-  const [artist, logs] = await Promise.all([getArtistForReview(id), listReviewLogs("artist", id)])
+  const [artist, logs, artworks] = await Promise.all([
+    getArtistForReview(id),
+    listReviewLogs("artist", id),
+    listArtistArtworks(id),
+  ])
   if (!artist) notFound()
 
   return (
@@ -41,9 +46,30 @@ export default async function ReviewArtistPage({ params }: { params: Promise<{ i
         <Field label="Correo" value={artist.email} />
         <Field label="Ciudad" value={artist.city} />
         <Field label="Instagram" value={artist.instagram ? `@${artist.instagram}` : null} />
+        <Field label="Portafolio" value={artist.portfolio_url} />
         <Field label="Bio" value={artist.bio} />
         <Field label="Declaración artística" value={artist.statement} />
       </dl>
+
+      <section aria-labelledby="artworks-title" className="flex flex-col gap-3">
+        <h2 id="artworks-title" className="text-lg font-medium">
+          Obras ({artworks.length})
+        </h2>
+        {artworks.length === 0 ? (
+          <p className="text-muted-foreground">—</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border border-y border-border">
+            {artworks.map((w) => (
+              <li key={w.id} className="flex items-center justify-between gap-4 py-2">
+                <Link href={`/operador/obras/${w.id}`} className="underline underline-offset-4">
+                  {w.title}
+                </Link>
+                <span className="text-sm text-muted-foreground">{ARTWORK_STATUS_LABELS[w.status]}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {artist.status === "pending" ? (
         <ReviewForm entityType="artist" entityId={artist.id} />

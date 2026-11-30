@@ -18,7 +18,7 @@ export async function createArtwork(input: ArtworkInput): Promise<{ error: strin
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos." }
 
   const artist = await getCurrentArtist()
-  if (!artist || artist.status !== "approved") return { error: "Tu cuenta aún no está aprobada." }
+  if (!artist || artist.status === "rejected") return { error: "Tu cuenta no puede publicar obras." }
 
   const supabase = await createClient()
   // Starts as 'draft' (column default). RLS also checks that the gallery belongs to the artist.
@@ -38,7 +38,7 @@ export async function submitArtworkForReview(id: string): Promise<ActionResult> 
   if (!parsedId.success) return { error: "Obra no válida." }
 
   const artist = await getCurrentArtist()
-  if (!artist || artist.status !== "approved") return { error: "Tu cuenta aún no está aprobada." }
+  if (!artist || artist.status === "rejected") return { error: "Tu cuenta no puede publicar obras." }
 
   const supabase = await createClient()
   const { data: artwork } = await supabase

@@ -15,7 +15,7 @@ export async function createGallery(input: GalleryInput): Promise<ActionResult> 
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos." }
 
   const artist = await getCurrentArtist()
-  if (!artist || artist.status !== "approved") return { error: "Tu cuenta aún no está aprobada." }
+  if (!artist || artist.status === "rejected") return { error: "Tu cuenta no puede crear galerías." }
 
   const supabase = await createClient()
   const baseSlug = slugify(parsed.data.title)
@@ -44,7 +44,7 @@ export async function updateGallery(id: string, input: GalleryInput): Promise<Ac
   if (!parsedId.success) return { error: "Galería no válida." }
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos." }
 
-  // RLS restricts the update to galleries of the signed-in approved artist; the slug stays stable.
+  // RLS restricts the update to galleries of the signed-in active artist; the slug stays stable.
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("galleries")

@@ -8,9 +8,10 @@ import { Textarea } from "@/components/ui/textarea"
 import { reviewEntity } from "@/lib/actions/review"
 import type { ReviewInput } from "@/lib/validations/review"
 
-type Props = { entityType: ReviewInput["entityType"]; entityId: string }
+// approveBlockedReason: when set, "Aprobar" is disabled and the reason is shown (rejecting stays possible).
+type Props = { entityType: ReviewInput["entityType"]; entityId: string; approveBlockedReason?: string }
 
-export function ReviewForm({ entityType, entityId }: Props) {
+export function ReviewForm({ entityType, entityId, approveBlockedReason }: Props) {
   const [notes, setNotes] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -42,8 +43,9 @@ export function ReviewForm({ entityType, entityId }: Props) {
           {error}
         </p>
       )}
+      {approveBlockedReason && <p className="text-sm text-muted-foreground">{approveBlockedReason}</p>}
       <div className="flex gap-3">
-        <Button type="button" disabled={pending} onClick={() => decide("approved")}>
+        <Button type="button" disabled={pending || !!approveBlockedReason} onClick={() => decide("approved")}>
           Aprobar
         </Button>
         <Button type="button" variant="outline" disabled={pending} onClick={() => decide("rejected")}>

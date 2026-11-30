@@ -35,7 +35,10 @@ export default async function ReviewArtworkPage({ params }: { params: Promise<{ 
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight">{artwork.title}</h1>
         <p className="text-sm text-muted-foreground">
-          {artwork.artist_name} · Estado: {ARTWORK_STATUS_LABELS[artwork.status]}
+          <Link href={`/operador/artistas/${artwork.artist_id}`} className="underline underline-offset-4">
+            {artwork.artist_name}
+          </Link>{" "}
+          · Estado: {ARTWORK_STATUS_LABELS[artwork.status]}
         </p>
       </div>
 
@@ -64,7 +67,11 @@ export default async function ReviewArtworkPage({ params }: { params: Promise<{ 
       </dl>
 
       {artwork.status === "pending_review" ? (
-        <ReviewForm entityType="artwork" entityId={artwork.id} />
+        <ReviewForm
+          entityType="artwork"
+          entityId={artwork.id}
+          approveBlockedReason={artwork.artist_status === "approved" ? undefined : "Primero aprueba al artista."}
+        />
       ) : (
         <p className="text-muted-foreground">Esta obra no está pendiente de revisión.</p>
       )}
