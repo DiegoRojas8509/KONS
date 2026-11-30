@@ -22,6 +22,7 @@ export type Database = {
           display_name: string
           id: string
           instagram: string | null
+          portfolio_url: string | null
           profile_id: string
           reviewed_at: string | null
           reviewed_by: string | null
@@ -36,6 +37,7 @@ export type Database = {
           display_name: string
           id?: string
           instagram?: string | null
+          portfolio_url?: string | null
           profile_id: string
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -50,6 +52,7 @@ export type Database = {
           display_name?: string
           id?: string
           instagram?: string | null
+          portfolio_url?: string | null
           profile_id?: string
           reviewed_at?: string | null
           reviewed_by?: string | null
