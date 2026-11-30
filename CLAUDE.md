@@ -119,6 +119,7 @@ artists
   statement       text          -- declaración artística
   city            text
   instagram       text
+  portfolio_url   text          -- https://..., crédito público junto a Instagram
   commission_rate numeric default 0.60   -- parte que le toca al artista
   status          enum('pending','approved','rejected') default 'pending'
   reviewed_at     timestamptz
@@ -202,9 +203,10 @@ rental_requests    id, folio, collection_id, plan, payment_frequency, start_date
 **Aplicado (migración `20261020190000_sprint1_schema_and_rls.sql`, probado con usuarios simulados).** Lo que el código debe respetar:
 - Los permisos de escritura son por **columna** (`grant`): el artista no puede tocar `status`, `reviewed_*` ni `commission_rate`. Aprobar o rechazar solo se hace con `supabase.rpc('review_entity', { p_entity_type, p_entity_id, p_decision, p_notes })`, que valida operador, exige nota al rechazar y escribe `review_logs` en la misma transacción.
 - `anon` solo tiene `select` sobre columnas públicas: **nunca uses `select('*')`** en el catálogo; lista las columnas (`sale_price`, `reviewed_*` y `commission_rate` no son públicos).
-- El trigger de registro crea `profiles` siempre con `role='artist'`; el operador se promueve a mano (`update profiles set role='operator'`). El `artists` lo inserta el server action con `status` por defecto `pending`.
+- El trigger de registro crea `profiles` siempre con `role='artist'` y `artists` en `pending` (con nombre y ciudad de los metadatos); el operador se promueve a mano (`update profiles set role='operator'` y borrar su fila de `artists`).
+- **Registro en un paso** (migración `20261130100000_one_step_signup.sql`): un artista `pending` ya maneja sus borradores (`private.current_active_artist_id()` = pending o approved; `rejected` no). `review_entity` **no aprueba una obra si su artista no está `approved`** (error `artist not approved`), así nada llega al catálogo antes de tiempo.
+- Endurecimiento (`20261021130000_security_hardening.sql`): límites de texto, formato de Instagram y de rutas de imagen, y una obra no entra a `pending_review` sin imagen principal (trigger).
 - Una obra solo es editable en `draft`/`rejected`; el artista puede pasarla a `pending_review` o `retired`, nunca a `approved`. No existe DELETE sobre `artworks`.
-- Storage (bucket y políticas) queda para la historia de carga de imágenes (SCRUM-19).
 
 Escribe las políticas RLS en la misma migración que la tabla. No dejes tablas sin RLS "para después".
 
@@ -213,15 +215,13 @@ Escribe las políticas RLS en la misma migración que la tabla. No dejes tablas 
 ## 5. Flujos a implementar
 
 ### Artista
-1. Se registra → se crea `profiles` con `role='artist'` y `artists` con `status='pending'`
-2. Ve una pantalla de "cuenta en revisión" hasta que lo aprueben
-3. Aprobado: crea galerías, sube obras con ficha e imágenes
-4. Al enviar una obra pasa a `pending_review`
-5. Ve el estado de cada obra y el motivo de rechazo si aplica
+1. **Se registra de un jalón** en `/registro` (una página, `lib/actions/register-artist.ts`): cuenta, perfil (bio, statement, Instagram, portafolio), una galería y de 1 a 6 obras con foto y ficha mínima (título, técnica, ancho, alto, renta). Todo se crea con el cliente admin solo para el artista recién creado; las obras entran en `pending_review`. Si algo falla se borra todo (incluido el usuario). Las fotos viajan en un solo Server Action: límite 4.5 MB (tope de Vercel), revisado también en el navegador.
+2. Entra a su panel aunque esté `pending` (banda "Tu cuenta está en revisión") y puede agregar o editar borradores
+3. Ve el estado de cada obra y el motivo de rechazo si aplica; un artista `rejected` solo ve el motivo
 
 ### Operador
 1. Bandeja con tres pestañas: artistas pendientes, obras pendientes y **solicitudes de renta**
-2. Abre el detalle, aprueba o rechaza con nota obligatoria en el rechazo; en las solicitudes de renta, confirma o libera las fechas (nota al liberar)
+2. Abre el detalle (el del artista lista sus obras), aprueba o rechaza con nota obligatoria en el rechazo; una obra solo se aprueba después de su artista; en las solicitudes de renta, confirma o libera las fechas (nota al liberar)
 3. Se registra en `review_logs` (artistas y obras) y en `rental_requests` (rentas)
 4. `/operador/colecciones`: crea Selecciones KONS, agrega o quita obras aprobadas libres, elige portada, publica o retira, y convierte galerías de artista en colecciones abiertas
 
@@ -230,6 +230,10 @@ Escribe las políticas RLS en la misma migración que la tabla. No dejes tablas 
 - **Catálogo** (`/catalogo`): colecciones, primero las Selecciones KONS. Filtros: espacio, paleta y rango de precio mensual (en la URL).
 - **Colección** (`/catalogo/[slug]`): calendario de 12 meses (libre / en revisión / ocupada, siempre con texto), formulario de solicitud con aceptación de términos y honeypot, y, si es abierta, sus obras (`/catalogo/obra/[id]`, sin precio ni compra).
 - Contacto con un asesor por WhatsApp o correo (`NEXT_PUBLIC_CONTACT_*`) además del formulario.
+- Nav pública: sin sesión "Soy artista · Entrar"; con sesión "Mi panel · Salir" (salir regresa al inicio).
+
+### Acceso admin ligero (`/admin-kons`)
+Un solo campo de contraseña (`ADMIN_PASSWORD`). Si coincide, inicia sesión con la cuenta de operador `ADMIN_EMAIL`/`ADMIN_ACCOUNT_PASSWORD` y abre la bandeja. Es una sesión de operador normal: el RLS no cambia. Sin las variables configuradas siempre responde "Contraseña incorrecta".
 
 **Los filtros se piensan desde quien decora, no desde el arte.**
 
@@ -239,7 +243,7 @@ Escribe las políticas RLS en la misma migración que la tabla. No dejes tablas 
 
 ```
 /app
-  /(auth)/login, /registro
+  /(auth)/login, /registro (registro en un paso), /admin-kons (acceso admin ligero)
   /artista          -> panel del artista
   /operador         -> bandeja de revisión (artistas, obras, rentas), /colecciones, /rentas/[id]
   /(public)/page.tsx -> inicio
@@ -286,6 +290,9 @@ npx supabase db push   # aplicar migraciones
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=    # solo servidor, nunca al cliente
+ADMIN_PASSWORD=               # contraseña ligera de /admin-kons (demo)
+ADMIN_EMAIL=                  # cuenta de operador con la que entra /admin-kons
+ADMIN_ACCOUNT_PASSWORD=
 ```
 
 ---
