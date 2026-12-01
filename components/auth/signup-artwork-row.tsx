@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from "react"
 import type { FieldErrors, UseFormRegister } from "react-hook-form"
 
+import { Field } from "@/components/auth/form-field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -16,10 +17,6 @@ type Props = {
   imageError: boolean
   onImage: (file: File | null) => void
   onRemove: (() => void) | null
-}
-
-function FieldError({ message }: { message?: string }) {
-  return message ? <p className="text-sm text-destructive">{message}</p> : null
 }
 
 // One artwork in the signup form: a required photo plus the minimal sheet.
@@ -64,36 +61,26 @@ export function SignupArtworkRow({ index, register, errors, image, imageError, o
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-2 sm:col-span-2">
-          <Label htmlFor={id("title")}>Título</Label>
+        <Field id={id("title")} label="Título" error={rowErrors?.title?.message} className="sm:col-span-2">
           <Input id={id("title")} aria-invalid={!!rowErrors?.title} {...register(`artworks.${index}.title`)} />
-          <FieldError message={rowErrors?.title?.message} />
-        </div>
-        <div className="flex flex-col gap-2 sm:col-span-2">
-          <Label htmlFor={id("technique")}>Técnica</Label>
+        </Field>
+        <Field id={id("technique")} label="Técnica" error={rowErrors?.technique?.message} className="sm:col-span-2">
           <Input
             id={id("technique")}
             placeholder="Óleo, acrílico, fotografía…"
             aria-invalid={!!rowErrors?.technique}
             {...register(`artworks.${index}.technique`)}
           />
-          <FieldError message={rowErrors?.technique?.message} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={id("width")}>Ancho (cm)</Label>
+        </Field>
+        <Field id={id("width")} label="Ancho (cm)" error={rowErrors?.widthCm?.message}>
           <Input id={id("width")} inputMode="decimal" aria-invalid={!!rowErrors?.widthCm} {...register(`artworks.${index}.widthCm`)} />
-          <FieldError message={rowErrors?.widthCm?.message} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={id("height")}>Alto (cm)</Label>
+        </Field>
+        <Field id={id("height")} label="Alto (cm)" error={rowErrors?.heightCm?.message}>
           <Input id={id("height")} inputMode="decimal" aria-invalid={!!rowErrors?.heightCm} {...register(`artworks.${index}.heightCm`)} />
-          <FieldError message={rowErrors?.heightCm?.message} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={id("rent")}>Renta mensual (MXN)</Label>
+        </Field>
+        <Field id={id("rent")} label="Renta mensual (MXN)" error={rowErrors?.monthlyRent?.message}>
           <Input id={id("rent")} inputMode="decimal" aria-invalid={!!rowErrors?.monthlyRent} {...register(`artworks.${index}.monthlyRent`)} />
-          <FieldError message={rowErrors?.monthlyRent?.message} />
-        </div>
+        </Field>
         {onRemove && (
           <div className="flex items-end justify-end">
             <Button type="button" variant="ghost" onClick={onRemove}>

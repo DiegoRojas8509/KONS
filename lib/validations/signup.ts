@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { artistProfileSchema } from "@/lib/validations/artist"
+import { emailSchema } from "@/lib/validations/auth"
 import { artworkSchema } from "@/lib/validations/artwork"
 import { gallerySchema } from "@/lib/validations/gallery"
 
@@ -20,7 +21,7 @@ export const signupArtworkSchema = artworkSchema.pick({
 export const signupSchema = artistProfileSchema.extend({
   // Optional: defaults to the display name when left empty.
   fullName: z.string().trim().max(80, "Máximo 80 caracteres."),
-  email: z.string().trim().toLowerCase().email("Escribe un correo válido.").max(254),
+  email: emailSchema,
   password: z
     .string()
     .min(8, "La contraseña debe tener al menos 8 caracteres.")

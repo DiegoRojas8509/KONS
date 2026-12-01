@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { getCurrentArtist } from "@/lib/data/artist"
 import { createClient } from "@/lib/supabase/server"
 import {
+  ARTWORKS_BUCKET,
   MAX_IMAGES_PER_ARTWORK,
   imageRefSchema,
   isOwnedImagePath,
@@ -15,7 +16,6 @@ import {
   type AllowedImageType,
 } from "@/lib/validations/artwork-images"
 
-const BUCKET = "artworks"
 
 export type UploadTicket = { path: string; token: string }
 type Failure = { error: string }
@@ -57,7 +57,7 @@ export async function prepareImageUploads(input: {
   const tickets: UploadTicket[] = []
   for (const file of parsed.data.files) {
     const path = storagePathFor(ctx.artist.id, parsed.data.artworkId, file.type as AllowedImageType)
-    const { data, error } = await ctx.supabase.storage.from(BUCKET).createSignedUploadUrl(path)
+    const { data, error } = await ctx.supabase.storage.from(ARTWORKS_BUCKET).createSignedUploadUrl(path)
     if (error || !data) return { error: "No pudimos preparar la carga. Inténtalo de nuevo." }
     tickets.push({ path, token: data.token })
   }
@@ -87,7 +87,7 @@ export async function registerArtworkImages(input: { artworkId: string; paths: s
 
   // The browser uploads straight to Storage: make sure every file really arrived before recording it.
   const folder = `${ctx.artist.id}/${parsed.data.artworkId}`
-  const { data: objects } = await ctx.supabase.storage.from(BUCKET).list(folder, { limit: 100 })
+  const { data: objects } = await ctx.supabase.storage.from(ARTWORKS_BUCKET).list(folder, { limit: 100 })
   const uploaded = new Set((objects ?? []).map((o) => `${folder}/${o.name}`))
   if (!paths.every((p) => uploaded.has(p))) return { error: "No encontramos alguna de las imágenes subidas. Inténtalo de nuevo." }
   const nextPosition = (existing ?? []).reduce((max, i) => Math.max(max, i.position + 1), 0)
@@ -156,7 +156,7 @@ export async function deleteArtworkImage(input: { artworkId: string; imageId: st
 
   const { error } = await ctx.supabase.from("artwork_images").delete().eq("id", parsed.data.imageId)
   if (error) return { error: "No pudimos eliminar la imagen." }
-  await ctx.supabase.storage.from(BUCKET).remove([image.storage_path])
+  await ctx.supabase.storage.from(ARTWORKS_BUCKET).remove([image.storage_path])
 
   // Never leave an artwork with images but no primary one.
   if (image.is_primary) {

@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+export const ARTWORKS_BUCKET = "artworks"
 export const MAX_IMAGES_PER_ARTWORK = 8
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 

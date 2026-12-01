@@ -27,7 +27,6 @@ export async function ArtistGate({ children }: { children: ReactNode }) {
     )
   }
 
-
   if (artist.status === "rejected") {
     return (
       <Screen title="Tu solicitud no fue aprobada">

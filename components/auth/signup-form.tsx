@@ -2,14 +2,14 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import Link from "next/link"
-import { useState, type ReactNode } from "react"
+import { useState } from "react"
 import { useFieldArray, useForm } from "react-hook-form"
 
+import { Field } from "@/components/auth/form-field"
 import { SignupArtworkRow } from "@/components/auth/signup-artwork-row"
 import { SectionHeader } from "@/components/site/section-header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { registerArtist } from "@/lib/actions/register-artist"
 import { toWebp } from "@/lib/client/upload-artwork-images"
@@ -27,16 +27,6 @@ const DEFAULTS: SignupInput = {
   portfolioUrl: "",
   gallery: { title: "", description: "" },
   artworks: [EMPTY_SIGNUP_ARTWORK],
-}
-
-function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-      {error && <p className="text-sm text-destructive">{error}</p>}
-    </div>
-  )
 }
 
 // One-step artist signup: account, profile, gallery and artworks in a single submit.
@@ -58,8 +48,9 @@ export function SignupForm() {
 
   async function onSubmit(values: SignupInput) {
     setServerError(null)
-    setMissingImages(!hasAllImages())
-    if (!hasAllImages()) return
+    const complete = hasAllImages()
+    setMissingImages(!complete)
+    if (!complete) return
     const picked = fields.map((f) => images[f.id] as File)
 
     const formData = new FormData()

@@ -6,7 +6,7 @@ import { homePathForRole } from "@/lib/auth/roles"
 import { createClient } from "@/lib/supabase/server"
 import { loginSchema, type LoginInput } from "@/lib/validations/auth"
 
-export type AuthActionResult = { error: string } | { message: string }
+export type AuthActionResult = { error: string }
 
 export async function signIn(input: LoginInput): Promise<AuthActionResult> {
   const parsed = loginSchema.safeParse(input)

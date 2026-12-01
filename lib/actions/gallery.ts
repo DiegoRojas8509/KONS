@@ -6,9 +6,8 @@ import { redirect } from "next/navigation"
 import type { ActionResult } from "@/lib/actions/artist"
 import { getCurrentArtist } from "@/lib/data/artist"
 import { createClient } from "@/lib/supabase/server"
-import { galleryIdSchema, gallerySchema, slugify, type GalleryInput } from "@/lib/validations/gallery"
-
-const UNIQUE_VIOLATION = "23505"
+import { insertWithUniqueSlug } from "@/lib/supabase/unique-slug"
+import { galleryIdSchema, gallerySchema, type GalleryInput } from "@/lib/validations/gallery"
 
 export async function createGallery(input: GalleryInput): Promise<ActionResult> {
   const parsed = gallerySchema.safeParse(input)
@@ -18,24 +17,20 @@ export async function createGallery(input: GalleryInput): Promise<ActionResult> 
   if (!artist || artist.status === "rejected") return { error: "Tu cuenta no puede crear galerías." }
 
   const supabase = await createClient()
-  const baseSlug = slugify(parsed.data.title)
-
-  // slug must be globally unique: on collision retry with a short random suffix.
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const slug = attempt === 0 ? baseSlug : `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`
-    const { error } = await supabase.from("galleries").insert({
-      artist_id: artist.id,
-      title: parsed.data.title,
-      description: parsed.data.description || null,
-      slug,
-    })
-    if (!error) {
-      revalidatePath("/artista/galerias")
-      redirect("/artista/galerias")
-    }
-    if (error.code !== UNIQUE_VIOLATION) return { error: "No pudimos crear la galería. Inténtalo de nuevo." }
+  const result = await insertWithUniqueSlug(parsed.data.title, (slug) =>
+    supabase
+      .from("galleries")
+      .insert({ artist_id: artist.id, title: parsed.data.title, description: parsed.data.description || null, slug })
+      .select("id")
+      .single(),
+  )
+  if ("failure" in result) {
+    return result.failure === "collision"
+      ? { error: "No pudimos generar una dirección única para la galería. Cambia el título e inténtalo de nuevo." }
+      : { error: "No pudimos crear la galería. Inténtalo de nuevo." }
   }
-  return { error: "No pudimos generar una dirección única para la galería. Cambia el título e inténtalo de nuevo." }
+  revalidatePath("/artista/galerias")
+  redirect("/artista/galerias")
 }
 
 export async function updateGallery(id: string, input: GalleryInput): Promise<ActionResult> {

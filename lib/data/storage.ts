@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server"
+import { ARTWORKS_BUCKET } from "@/lib/validations/artwork-images"
 
-const BUCKET = "artworks"
 const SIGNED_URL_SECONDS = 60 * 60
 // Reuse a signed URL while it still has this much life left: the same URL on every visit lets the browser cache the image.
 const REUSE_MARGIN_MS = 15 * 60 * 1000
@@ -26,7 +26,7 @@ export async function signImagePaths(supabase: Supabase, paths: string[]): Promi
   }
   if (missing.length === 0) return urlByPath
 
-  const { data } = await supabase.storage.from(BUCKET).createSignedUrls(missing, SIGNED_URL_SECONDS)
+  const { data } = await supabase.storage.from(ARTWORKS_BUCKET).createSignedUrls(missing, SIGNED_URL_SECONDS)
   for (const s of data ?? []) {
     if (!s.signedUrl || !s.path) continue
     urlByPath.set(s.path, s.signedUrl)

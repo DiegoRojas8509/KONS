@@ -5,9 +5,9 @@ import { redirect } from "next/navigation"
 
 import type { ActionResult } from "@/lib/actions/artist"
 import { createClient } from "@/lib/supabase/server"
+import { insertWithUniqueSlug } from "@/lib/supabase/unique-slug"
 import { isUuid } from "@/lib/validations/artwork"
 import { collectionSchema, collectionStatusSchema, toCollectionRow, type CollectionInput } from "@/lib/validations/collection"
-import { slugify } from "@/lib/validations/gallery"
 
 // RLS only lets the operator write collections and items; these actions also report a friendly error otherwise.
 const UNIQUE_VIOLATION = "23505"
@@ -34,14 +34,13 @@ async function insertCollection(
     source_gallery_id?: string
   },
 ) {
-  const base = slugify(row.title)
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const slug = attempt === 0 ? base : `${base}-${Math.random().toString(36).slice(2, 6)}`
-    const { data, error } = await supabase.from("collections").insert({ ...row, slug, created_by: userId }).select("id").single()
-    if (!error && data) return { id: data.id }
-    if (error?.code !== UNIQUE_VIOLATION) return { error: "No pudimos crear la colección." }
-  }
-  return { error: "No pudimos generar una dirección única. Cambia el nombre e inténtalo de nuevo." }
+  const result = await insertWithUniqueSlug(row.title, (slug) =>
+    supabase.from("collections").insert({ ...row, slug, created_by: userId }).select("id").single(),
+  )
+  if ("id" in result) return { id: result.id }
+  return result.failure === "collision"
+    ? { error: "No pudimos generar una dirección única. Cambia el nombre e inténtalo de nuevo." }
+    : { error: "No pudimos crear la colección." }
 }
 
 export async function createCollection(input: CollectionInput): Promise<ActionResult> {
