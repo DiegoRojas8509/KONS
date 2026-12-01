@@ -1,14 +1,13 @@
 "use server"
 
+import { getRentalAccount } from "@/lib/data/rental-account"
 import { createClient } from "@/lib/supabase/server"
 import { TERMS_VERSION } from "@/lib/constants/terms"
 import { rentalRequestSchema, type RentalRequestInput } from "@/lib/validations/rental"
 
-export type RequestRentalResult = { error: string } | { folio: string }
-
 // A signed-in account asks to rent a collection (name and e-mail come from the account, never from the form).
 // The request holds the dates as "en revisión" until the operator resolves it.
-export async function requestRental(input: RentalRequestInput): Promise<RequestRentalResult> {
+export async function requestRental(input: RentalRequestInput): Promise<{ error: string } | { folio: string }> {
   const parsed = rentalRequestSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos." }
 
@@ -20,17 +19,17 @@ export async function requestRental(input: RentalRequestInput): Promise<RequestR
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return { error: "Entra para solicitar." }
-  const { data: profile } = await supabase.from("profiles").select("full_name, email").eq("id", user.id).maybeSingle()
-  const email = profile?.email ?? user.email
-  if (!email) return { error: "Tu cuenta no tiene correo. Escríbenos y te ayudamos." }
+  const account = await getRentalAccount(supabase, user)
+  if (!account) return { error: "Tu cuenta no tiene correo. Escríbenos y te ayudamos." }
   const d = parsed.data
   const { data, error } = await supabase.rpc("request_rental", {
     p_collection_id: d.collectionId,
     p_plan: d.plan,
     p_frequency: d.frequency,
     p_start: d.startDate,
-    p_client_name: profile?.full_name || email.split("@")[0],
-    p_email: email,
+    // The DB takes name and e-mail from the signed-in profile and ignores these two; they only keep the signature.
+    p_client_name: account.name,
+    p_email: account.email,
     p_company: d.company || undefined,
     p_phone: d.phone || undefined,
     p_space_type: d.spaceType || undefined,

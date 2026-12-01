@@ -20,9 +20,11 @@ function FieldError({ message }: { message?: string }) {
   return message ? <p className="text-sm text-destructive">{message}</p> : null
 }
 
-type Props = { collectionId: string; monthlyPrice: number; account: { name: string; email: string }; defaultPlan?: RentalPlan }
+const DEFAULT_PLAN: RentalPlan = "anual"
 
-export function RentalRequestForm({ collectionId, monthlyPrice, account, defaultPlan = "anual" }: Props) {
+type Props = { collectionId: string; monthlyPrice: number; account: { name: string; email: string } }
+
+export function RentalRequestForm({ collectionId, monthlyPrice, account }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [folio, setFolio] = useState<{ folio: string; email: string } | null>(null)
   const {
@@ -34,8 +36,8 @@ export function RentalRequestForm({ collectionId, monthlyPrice, account, default
     resolver: zodResolver(rentalRequestSchema),
     defaultValues: {
       collectionId,
-      plan: defaultPlan,
-      frequency: PLANS[defaultPlan].frequencies[0],
+      plan: DEFAULT_PLAN,
+      frequency: PLANS[DEFAULT_PLAN].frequencies[0],
       startDate: "",
       company: "",
       phone: "",
@@ -47,7 +49,7 @@ export function RentalRequestForm({ collectionId, monthlyPrice, account, default
     },
   })
 
-  const plan = (useWatch({ control, name: "plan" }) as RentalPlan | undefined) ?? defaultPlan
+  const plan = (useWatch({ control, name: "plan" }) as RentalPlan | undefined) ?? DEFAULT_PLAN
   const today = new Date().toISOString().slice(0, 10)
 
   async function onSubmit(values: RentalRequestInput) {

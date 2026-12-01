@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 
 import { homePathForRole } from "@/lib/auth/roles"
+import { safeNextPath } from "@/lib/auth/safe-next"
 import type { Database } from "@/lib/supabase/database.types"
 import { getSupabasePublicEnv } from "@/lib/supabase/env"
 
@@ -46,7 +47,7 @@ export async function proxy(request: NextRequest) {
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single()
   const home = homePathForRole(profile?.role)
 
-  if (isAuthPage) return redirectTo(home)
+  if (isAuthPage) return redirectTo(safeNextPath(request.nextUrl.searchParams.get("next")) ?? home)
   if (pathname.startsWith("/operador") && profile?.role !== "operator") return redirectTo(home)
   if (pathname.startsWith("/artista") && profile?.role !== "artist") return redirectTo(home)
 

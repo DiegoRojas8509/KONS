@@ -1,8 +1,8 @@
 "use server"
 
-import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
+import { signUpWithEmail } from "@/lib/auth/sign-up"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { insertWithUniqueSlug } from "@/lib/supabase/unique-slug"
@@ -109,33 +109,25 @@ export async function registerArtist(formData: FormData): Promise<RegisterResult
   const images = input.artworks.map((_, i) => formData.get(`image_${i}`))
   if (!images.every(isAllowedImage)) return { error: "Cada obra necesita una foto JPG, PNG o WebP de máximo 5 MB." }
 
-  // Prefer the configured site URL; the Origin header is only a fallback for local development.
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || (await headers()).get("origin")
   const supabase = await createClient()
   const startedAt = Date.now()
-  const { data, error } = await supabase.auth.signUp({
+  const signUp = await signUpWithEmail(supabase, {
     email: input.email,
     password: input.password,
-    options: {
-      // The on_auth_user_created trigger creates the profile (always role 'artist') and a pending artist row.
-      data: { full_name: input.fullName || input.displayName, display_name: input.displayName, city: input.city },
-      emailRedirectTo: siteUrl ? `${siteUrl}/auth/callback` : undefined,
-    },
+    // The on_auth_user_created trigger creates the profile (always role 'artist') and a pending artist row.
+    data: { full_name: input.fullName || input.displayName, display_name: input.displayName, city: input.city },
   })
-  // With email confirmation on, an existing email comes back as a user without identities instead of an error.
-  if (error?.code === "user_already_exists" || (data.user && data.user.identities?.length === 0)) {
-    return { error: "Ese correo ya tiene cuenta." }
-  }
-  if (error || !data.user) return { error: GENERIC_ERROR }
+  if ("error" in signUp) return { error: signUp.error === "exists" ? "Ese correo ya tiene cuenta." : GENERIC_ERROR }
+  const { user, session } = signUp
   // An existing but unconfirmed account comes back WITH identities and its old id. Only accounts created by this very
   // request may be written to (or rolled back), so anything older is treated as "already registered".
-  if (Date.parse(data.user.created_at) < startedAt - CLOCK_SKEW_MS) {
-    if (data.session) await supabase.auth.signOut()
+  if (Date.parse(user.created_at) < startedAt - CLOCK_SKEW_MS) {
+    if (session) await supabase.auth.signOut()
     return { error: "Ese correo ya tiene cuenta." }
   }
 
   const admin = createAdminClient()
-  const userId = data.user.id
+  const userId = user.id
   const uploaded: string[] = []
   let artistId: string | null = null
   try {
@@ -151,12 +143,12 @@ export async function registerArtist(formData: FormData): Promise<RegisterResult
       await insertArtwork(admin, artist.id, galleryId, artwork, images[i], uploaded)
     }
   } catch {
-    if (data.session) await supabase.auth.signOut()
+    if (session) await supabase.auth.signOut()
     await rollback(admin, userId, artistId, uploaded)
     return { error: GENERIC_ERROR }
   }
 
   // With email confirmation enabled Supabase returns no session until the user confirms.
-  if (!data.session) return { message: "Revisa tu correo para confirmar tu cuenta." }
+  if (!session) return { message: "Revisa tu correo para confirmar tu cuenta." }
   redirect("/artista")
 }

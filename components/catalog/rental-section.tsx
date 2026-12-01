@@ -2,6 +2,7 @@ import Link from "next/link"
 
 import { RentalRequestForm } from "@/components/catalog/rental-request-form"
 import { buttonVariants } from "@/components/ui/button"
+import { getRentalAccount } from "@/lib/data/rental-account"
 import { createClient } from "@/lib/supabase/server"
 
 // Renting needs an account: signed-out visitors get the two ways in (both come back to this collection),
@@ -31,7 +32,7 @@ export async function RentalSection({ collectionId, monthlyPrice, slug }: { coll
     )
   }
 
-  const { data: profile } = await supabase.from("profiles").select("full_name, email").eq("id", user.id).maybeSingle()
-  const email = profile?.email ?? user.email ?? ""
-  return <RentalRequestForm collectionId={collectionId} monthlyPrice={monthlyPrice} account={{ name: profile?.full_name || email.split("@")[0], email }} />
+  const account = await getRentalAccount(supabase, user)
+  if (!account) return null
+  return <RentalRequestForm collectionId={collectionId} monthlyPrice={monthlyPrice} account={account} />
 }
