@@ -86,7 +86,7 @@ Si una tarea te lleva a tocar algo de esta lista, detente y pregunta.
 - **Contacto del catálogo:** botón "Solicitar informes" por enlace; canales en `NEXT_PUBLIC_CONTACT_WHATSAPP` y `NEXT_PUBLIC_CONTACT_EMAIL`. `NEXT_PUBLIC_SITE_URL` fija la URL del correo de confirmación.
 - **Pruebas manuales/e2e:** los usuarios de prueba se borran con la API admin; borra primero al operador de último (las claves `reviewed_by` lo referencian).
 
-- **Imágenes:** siempre WebP. Las que sube un artista se redimensionan (máx. 2000 px) y se convierten a WebP en el navegador antes de subir (`components/artist/artwork-images.tsx`); la demo se genera a 1800 px (`scripts/demo/prep.py`). Se pintan con `components/site/art-image.tsx` (decodificación asíncrona, lazy salvo la primera pantalla, aparición con fade). `lib/data/storage.ts` reutiliza las URLs firmadas ~45 min para que el navegador las cachee; `preconnect` a Supabase en el layout. Fuentes de demo (CC0): Met Open Access y Cleveland Museum of Art Open Access.
+- **Imágenes:** siempre WebP. Las que sube un artista se redimensionan (máx. 2000 px) y se convierten a WebP en el navegador antes de subir (`lib/client/upload-artwork-images.ts`; si el navegador no codifica WebP, como Safari, se suben redimensionadas en JPEG); la demo se genera a 1800 px (`scripts/demo/prep.py`). Se pintan con `components/site/art-image.tsx` (decodificación asíncrona, lazy salvo la primera pantalla, aparición con fade). `lib/data/storage.ts` reutiliza las URLs firmadas ~45 min para que el navegador las cachee; `preconnect` a Supabase en el layout. Fuentes de demo (CC0): Met Open Access y Cleveland Museum of Art Open Access.
 - **Estilo editorial:** portadas a sangre (`object-cover`), nunca imagen pequeña en caja vacía; secciones con `SectionHeader`; el inicio es un tríptico de portadas reales con el nombre de la colección gigante.
 
 ### Convenciones
@@ -221,7 +221,7 @@ Escribe las políticas RLS en la misma migración que la tabla. No dejes tablas 
 
 ### Operador
 1. Bandeja con tres pestañas: artistas pendientes, obras pendientes y **solicitudes de renta**
-2. Abre el detalle (el del artista lista sus obras), aprueba o rechaza con nota obligatoria en el rechazo; una obra solo se aprueba después de su artista; en las solicitudes de renta, confirma o libera las fechas (nota al liberar)
+2. Abre el detalle (el del artista lista sus obras), aprueba o rechaza con nota obligatoria en el rechazo; una obra solo se aprueba después de su artista (las obras de artistas rechazados no aparecen en la bandeja); en las solicitudes de renta, confirma o libera las fechas (nota al liberar)
 3. Se registra en `review_logs` (artistas y obras) y en `rental_requests` (rentas)
 4. `/operador/colecciones`: crea Selecciones KONS, agrega o quita obras aprobadas libres, elige portada, publica o retira, y convierte galerías de artista en colecciones abiertas
 
