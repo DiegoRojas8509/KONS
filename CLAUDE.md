@@ -27,14 +27,14 @@ El servicio es **renta de colecciones completas para espacios** (oficinas, resta
 - **Galería de artista**: la galería de un artista convertida en colección **abierta** (se ven todas sus obras).
 - Una obra pertenece a **una sola colección** (exclusividad) y cada colección tiene disponibilidad por fechas: libre, en revisión u ocupada.
 - **Planes** (`lib/constants/plans.ts`, mismas reglas en la base): Temporada (4 meses, 1 colección), Semestre (6 meses, rota cada 3), Anual (12 meses, rota cada 4) y Anual estacional (12 meses, rota cada 3). Pago mensual, trimestral, semestral, anual o por adelantado según el plan. Descuento por plan: 0 / 5 / 10 / 12 %.
-- Contratación en la beta: **solicitud + asesor**. El visitante elige colección, plan, frecuencia de pago y fecha de inicio, deja sus datos y acepta los términos (`/terminos`, borrador pendiente de revisión legal). La solicitud aparta el **primer bloque** del plan como "en revisión"; el operador la confirma o libera con nota; las rotaciones siguientes las asigna el asesor a mano. Sin cuenta de cliente y sin pago en línea.
+- Contratación en la beta: **solicitud + asesor**. Quien renta **entra con una cuenta de cliente** (mínima: nombre, correo y contraseña; solo existe para solicitar), elige colección, plan, frecuencia de pago y fecha de inicio, y acepta los términos; su nombre y correo salen de la cuenta (`/terminos`, borrador pendiente de revisión legal). La solicitud aparta el **primer bloque** del plan como "en revisión"; el operador la confirma o libera con nota; las rotaciones siguientes las asigna el asesor a mano. Sin pago en línea y sin portal del cliente.
 
 La compra existe pero **no se promueve**: se ofrece solo cuando el cliente ya rentó una pieza y pregunta por ella. Nunca la pongas en la interfaz.
 
 Para el artista la promesa no es ingreso pasivo, es **exposición permanente**: su obra vive en lugares con flujo constante de gente, y además cobra comisión.
 
 ### Principio de producto
-Es una plataforma **curada**, no un marketplace abierto. **Navegar el catálogo es público** (el cliente no necesita cuenta); **publicar requiere registro** y pasar por revisión. Todo artista y toda obra pasa por revisión de un operador antes de ser visible. Si en algún momento una decisión de diseño permite que cualquiera publique sin revisión, es una decisión incorrecta.
+Es una plataforma **curada**, no un marketplace abierto. **Navegar el catálogo es público** (no hace falta cuenta; la cuenta de cliente solo se pide al solicitar una renta); **publicar requiere registro** y pasar por revisión. Todo artista y toda obra pasa por revisión de un operador antes de ser visible. Si en algún momento una decisión de diseño permite que cualquiera publique sin revisión, es una decisión incorrecta.
 
 ---
 
@@ -59,7 +59,7 @@ No escribas código de esto. Déjalo documentado y stubbed si hace falta:
 - Pasarela de pago y cobro recurrente
 - Reparto automático de comisión al artista
 - Contratos firmados, colocaciones y calendario de rotaciones automático (hoy el asesor asigna las rotaciones)
-- Portal del cliente con cuenta, historial y renovaciones
+- Portal del cliente (historial y renovaciones). La cuenta de cliente **mínima**, solo para poder solicitar una renta, sí se construye
 - Visualizador de obra sobre muro
 - QR público por obra
 - Portal de interioristas / aliados
@@ -183,7 +183,7 @@ rental_requests    id, folio, collection_id, plan, payment_frequency, start_date
                    status enum('pending','confirmed','declined','cancelled'), reviewed_by, reviewed_at, review_notes
 ```
 - **Restricción de exclusión** (`btree_gist`): dos solicitudes `pending|confirmed` no pueden traslapar fechas en la misma colección (error `23P01`).
-- RPC: `request_rental` (público, SECURITY DEFINER: valida términos, plan/frecuencia, fecha, límite de 5 solicitudes por correo al día), `collection_availability` y `collection_item_count` y `collections_busy_now` (públicas, sin datos personales), `review_rental_request` (solo operador, nota al liberar).
+- RPC: `request_rental` (solo usuarios con sesión, SECURITY DEFINER: valida términos, plan/frecuencia, fecha, límite de 5 solicitudes por correo al día), `collection_availability` y `collection_item_count` y `collections_busy_now` (públicas, sin datos personales), `review_rental_request` (solo operador, nota al liberar).
 - RLS: `anon` lee colecciones **publicadas** (sin `created_by`) y los items solo de colecciones **abiertas**; las `mystery` no exponen sus obras. `rental_requests` solo la lee el operador. Escribe colecciones e items solo el operador (y solo obras `approved`).
 - Las obras individuales no se rentan: `monthly_rent` por obra queda como referencia interna del operador.
 
@@ -228,9 +228,10 @@ Escribe las políticas RLS en la misma migración que la tabla. No dejes tablas 
 ### Inicio, catálogo y solicitud de renta (públicos, sin sesión)
 - **Inicio** (`/`): portada con el layout de la sección 10; la colección destacada (prefiere una Selección KONS) es la protagonista, y debajo van los cuatro planes y los accesos (colecciones, asesor, "Soy artista").
 - **Catálogo** (`/catalogo`): colecciones, primero las Selecciones KONS. Filtros: espacio, paleta y rango de precio mensual (en la URL).
-- **Colección** (`/catalogo/[slug]`): calendario de 12 meses (libre / en revisión / ocupada, siempre con texto), formulario de solicitud con aceptación de términos y honeypot, y, si es abierta, sus obras (`/catalogo/obra/[id]`, sin precio ni compra).
+- **Colección** (`/catalogo/[slug]`): calendario de 12 meses (libre / en revisión / ocupada, siempre con texto), solicitud de renta **solo con sesión** (sin sesión: "Entra para solicitar" con Entrar / Crear cuenta, que regresan a la misma colección con `?next=`; con sesión: plan, pago, fecha y términos, con nombre y correo de la cuenta y "Más datos (opcional)"), honeypot, y, si es abierta, sus obras (`/catalogo/obra/[id]`, sin precio ni compra).
 - Contacto con un asesor por WhatsApp o correo (`NEXT_PUBLIC_CONTACT_*`) además del formulario.
-- Nav pública: sin sesión "Soy artista · Entrar"; con sesión "Mi panel · Salir" (salir regresa al inicio).
+- Nav pública: sin sesión "Soy artista · Entrar"; con sesión "Mi panel · Salir" (salir regresa al inicio); un cliente solo ve "Salir".
+- **Acceso en dos caminos:** `/login`, `/registro` (artistas) y `/crear-cuenta` (quien renta) llevan el mismo selector "Artista / Quiero rentar". `/login?como=artista|cliente&next=/ruta` (`safeNextPath`: solo rutas internas). El alta de cliente usa el metadato `account_type='client'` (rol `client`, sin fila de artista); el rol `operator` nunca sale del alta.
 
 ### Acceso admin ligero (`/admin-kons`)
 Un solo campo de contraseña (`ADMIN_PASSWORD`). Si coincide, inicia sesión con la cuenta de operador `ADMIN_EMAIL`/`ADMIN_ACCOUNT_PASSWORD` y abre la bandeja. Es una sesión de operador normal: el RLS no cambia. Sin las variables configuradas siempre responde "Contraseña incorrecta".
@@ -243,7 +244,7 @@ Un solo campo de contraseña (`ADMIN_PASSWORD`). Si coincide, inicia sesión con
 
 ```
 /app
-  /(auth)/login, /registro (registro en un paso), /admin-kons (acceso admin ligero)
+  /(auth)/login, /registro (artista, en un paso), /crear-cuenta (cliente), /admin-kons (acceso admin ligero)
   /artista          -> panel del artista
   /operador         -> bandeja de revisión (artistas, obras, rentas), /colecciones, /rentas/[id]
   /(public)/page.tsx -> inicio
