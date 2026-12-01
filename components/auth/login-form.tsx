@@ -9,10 +9,12 @@ import { useForm } from "react-hook-form"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { useAccessKind } from "@/components/auth/auth-tabs"
 import { signIn } from "@/lib/actions/auth"
 import { loginSchema, type LoginInput } from "@/lib/validations/auth"
 
 export function LoginForm() {
+  const { kind, next } = useAccessKind("login")
   const confirmationFailed = useSearchParams().get("error") === "confirmacion"
   const [serverError, setServerError] = useState<string | null>(
     confirmationFailed ? "El enlace de confirmación no es válido o ya expiró." : null,
@@ -26,7 +28,7 @@ export function LoginForm() {
   async function onSubmit(values: LoginInput) {
     setServerError(null)
     // On success the action redirects; it only returns when something went wrong.
-    const result = await signIn(values)
+    const result = await signIn(values, next ?? undefined)
     if ("error" in result) setServerError(result.error)
   }
 
@@ -57,9 +59,12 @@ export function LoginForm() {
         {isSubmitting ? "Entrando…" : "Entrar"}
       </Button>
       <p className="text-sm text-muted-foreground">
-        ¿Eres artista y aún no tienes cuenta?{" "}
-        <Link href="/registro" className="underline underline-offset-4">
-          Regístrate
+        ¿Aún no tienes cuenta?{" "}
+        <Link
+          href={kind === "artista" ? "/registro" : `/crear-cuenta${next ? `?next=${encodeURIComponent(next)}` : ""}`}
+          className="underline underline-offset-4"
+        >
+          {kind === "artista" ? "Soy artista" : "Crear cuenta"}
         </Link>
       </p>
     </form>

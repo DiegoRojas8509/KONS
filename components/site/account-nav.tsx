@@ -32,9 +32,12 @@ export async function AccountNav() {
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
   return (
     <>
-      <Link href={homePathForRole(profile?.role)} className={navLink}>
-        Mi panel
-      </Link>
+      {/* Renters have no panel: they only sign in to request a collection. */}
+      {profile?.role !== "client" && (
+        <Link href={homePathForRole(profile?.role)} className={navLink}>
+          Mi panel
+        </Link>
+      )}
       <form action={signOut}>
         <button type="submit" className={`${navLink} cursor-pointer`}>
           Salir

@@ -5,7 +5,7 @@ import { homePathForRole } from "@/lib/auth/roles"
 import type { Database } from "@/lib/supabase/database.types"
 import { getSupabasePublicEnv } from "@/lib/supabase/env"
 
-const AUTH_PAGES = ["/login", "/registro", "/admin-kons"]
+const AUTH_PAGES = ["/login", "/registro", "/crear-cuenta", "/admin-kons"]
 
 // Refreshes the Supabase session and guards /artista and /operador by role.
 export async function proxy(request: NextRequest) {
@@ -54,5 +54,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/artista/:path*", "/operador/:path*", "/login", "/registro", "/admin-kons"],
+  matcher: ["/artista/:path*", "/operador/:path*", "/login", "/registro", "/crear-cuenta", "/admin-kons"],
 }

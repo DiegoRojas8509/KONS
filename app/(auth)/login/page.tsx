@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
+import { AuthTabs } from "@/components/auth/auth-tabs"
 import { LoginForm } from "@/components/auth/login-form"
 import { Wordmark } from "@/components/site/wordmark"
 
@@ -13,8 +14,9 @@ export default function LoginPage() {
         <Wordmark className="text-6xl" />
         <h1 className="text-2xl font-semibold tracking-tight">Iniciar sesión</h1>
       </div>
-      {/* useSearchParams in the form needs a Suspense boundary so the page can still be prerendered */}
+      {/* useSearchParams in these needs a Suspense boundary so the page can still be prerendered */}
       <Suspense>
+        <AuthTabs page="login" />
         <LoginForm />
       </Suspense>
     </main>
