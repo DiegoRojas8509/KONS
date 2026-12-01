@@ -183,7 +183,7 @@ rental_requests    id, folio, collection_id, plan, payment_frequency, start_date
                    status enum('pending','confirmed','declined','cancelled'), reviewed_by, reviewed_at, review_notes
 ```
 - **Restricción de exclusión** (`btree_gist`): dos solicitudes `pending|confirmed` no pueden traslapar fechas en la misma colección (error `23P01`).
-- RPC: `request_rental` (solo usuarios con sesión, SECURITY DEFINER: valida términos, plan/frecuencia, fecha, límite de 5 solicitudes por correo al día), `collection_availability` y `collection_item_count` y `collections_busy_now` (públicas, sin datos personales), `review_rental_request` (solo operador, nota al liberar).
+- RPC: `request_rental` (solo usuarios con sesión, SECURITY DEFINER; **nombre y correo salen del perfil de quien llama**, los parámetros `p_client_name`/`p_email` se ignoran; el límite de 5 al día cuenta por ese correo: valida términos, plan/frecuencia, fecha, límite de 5 solicitudes por correo al día), `collection_availability` y `collection_item_count` y `collections_busy_now` (públicas, sin datos personales), `review_rental_request` (solo operador, nota al liberar).
 - RLS: `anon` lee colecciones **publicadas** (sin `created_by`) y los items solo de colecciones **abiertas**; las `mystery` no exponen sus obras. `rental_requests` solo la lee el operador. Escribe colecciones e items solo el operador (y solo obras `approved`).
 - Las obras individuales no se rentan: `monthly_rent` por obra queda como referencia interna del operador.
 
