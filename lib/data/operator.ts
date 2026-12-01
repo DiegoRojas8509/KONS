@@ -49,8 +49,10 @@ export async function listPendingArtworks({ q, order }: InboxOptions): Promise<P
   const supabase = await createClient()
   let query = supabase
     .from("artworks")
-    .select("id, title, width_cm, height_cm, monthly_rent, created_at, artists(display_name)")
+    .select("id, title, width_cm, height_cm, monthly_rent, created_at, artists!inner(display_name, status)")
     .eq("status", "pending_review")
+    // Works of a rejected artist cannot be approved: keep them out of the inbox.
+    .neq("artists.status", "rejected")
   if (q) query = query.ilike("title", likePattern(q))
   const { data } = await query.order("created_at", { ascending: order === "asc" })
   return (data ?? []).map((w) => ({
@@ -68,7 +70,11 @@ export async function countPending(): Promise<{ artists: number; artworks: numbe
   const supabase = await createClient()
   const [artists, artworks] = await Promise.all([
     supabase.from("artists").select("id", { count: "exact", head: true }).eq("status", "pending"),
-    supabase.from("artworks").select("id", { count: "exact", head: true }).eq("status", "pending_review"),
+    supabase
+      .from("artworks")
+      .select("id, artists!inner(status)", { count: "exact", head: true })
+      .eq("status", "pending_review")
+      .neq("artists.status", "rejected"),
   ])
   return { artists: artists.count ?? 0, artworks: artworks.count ?? 0 }
 }

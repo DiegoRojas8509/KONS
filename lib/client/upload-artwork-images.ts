@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/client"
 const MAX_SIDE = 2000
 
 // Optimizes a photo in the browser before uploading: resized to MAX_SIDE and re-encoded as WebP. Phone photos of 6-10 MB
-// become a few hundred KB, so they pass the size limit and the catalog loads fast. Falls back to the original file.
+// become a few hundred KB, so they pass the size limit and the catalog loads fast. Browsers that cannot encode WebP
+// (Safari) still get the resize, as JPEG. Falls back to the original file only if the browser cannot decode it.
 export async function toWebp(file: File): Promise<File> {
   try {
     const bitmap = await createImageBitmap(file)
@@ -14,10 +15,13 @@ export async function toWebp(file: File): Promise<File> {
     canvas.height = Math.round(bitmap.height * scale)
     canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
     bitmap.close()
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.85))
-    if (!blob || blob.type !== "image/webp") return file
-    if (file.type === "image/webp" && blob.size >= file.size) return file
-    return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.webp`, { type: "image/webp" })
+    const encode = (type: string) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.85))
+    let blob = await encode("image/webp")
+    if (!blob || blob.type !== "image/webp") blob = await encode("image/jpeg")
+    if (!blob || (blob.type !== "image/webp" && blob.type !== "image/jpeg")) return file
+    if (file.type === blob.type && blob.size >= file.size) return file
+    const ext = blob.type === "image/webp" ? "webp" : "jpg"
+    return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.${ext}`, { type: blob.type })
   } catch {
     return file
   }

@@ -5,17 +5,16 @@ import { redirect } from "next/navigation"
 
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
+import { insertWithUniqueSlug } from "@/lib/supabase/unique-slug"
 import { toArtistProfileRow } from "@/lib/validations/artist"
 import { parseDecimal, parseMoney } from "@/lib/validations/artwork"
-import { IMAGE_EXTENSIONS, MAX_IMAGE_BYTES, storagePathFor, type AllowedImageType } from "@/lib/validations/artwork-images"
-import { slugify } from "@/lib/validations/gallery"
+import { ARTWORKS_BUCKET, IMAGE_EXTENSIONS, MAX_IMAGE_BYTES, storagePathFor, type AllowedImageType } from "@/lib/validations/artwork-images"
 import { signupSchema, type SignupInput } from "@/lib/validations/signup"
 
 export type RegisterResult = { error: string } | { message: string }
 
-const BUCKET = "artworks"
-const UNIQUE_VIOLATION = "23505"
 const GENERIC_ERROR = "No pudimos completar tu registro. Inténtalo de nuevo."
+const CLOCK_SKEW_MS = 30_000
 
 type Admin = ReturnType<typeof createAdminClient>
 
@@ -34,20 +33,16 @@ function readPayload(formData: FormData): SignupInput | null {
   }
 }
 
-// Creates the gallery with a globally unique slug (retries with a short suffix on collision).
 async function insertGallery(admin: Admin, artistId: string, input: SignupInput["gallery"]): Promise<string> {
-  const baseSlug = slugify(input.title)
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const slug = attempt === 0 ? baseSlug : `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`
-    const { data, error } = await admin
+  const result = await insertWithUniqueSlug(input.title, (slug) =>
+    admin
       .from("galleries")
       .insert({ artist_id: artistId, title: input.title, description: input.description || null, slug })
       .select("id")
-      .single()
-    if (data) return data.id
-    if (error?.code !== UNIQUE_VIOLATION) throw new Error("gallery insert failed")
-  }
-  throw new Error("gallery slug collision")
+      .single(),
+  )
+  if ("failure" in result) throw new Error(`gallery insert failed (${result.failure})`)
+  return result.id
 }
 
 // Draft -> primary image -> pending_review. The DB trigger refuses review without a primary image, hence the order.
@@ -75,7 +70,7 @@ async function insertArtwork(
   if (error || !data) throw new Error("artwork insert failed")
 
   const path = storagePathFor(artistId, data.id, image.type as AllowedImageType)
-  const upload = await admin.storage.from(BUCKET).upload(path, image, { contentType: image.type })
+  const upload = await admin.storage.from(ARTWORKS_BUCKET).upload(path, image, { contentType: image.type })
   if (upload.error) throw new Error("image upload failed")
   uploaded.push(path)
 
@@ -91,16 +86,19 @@ async function insertArtwork(
 // A failed signup leaves nothing behind: files, image rows, artworks (no cascade from artists), then the auth user
 // (cascades to profiles -> artists -> galleries). These rows never reached review, so there is no history to keep.
 async function rollback(admin: Admin, userId: string, artistId: string | null, uploaded: string[]): Promise<void> {
-  if (uploaded.length > 0) await admin.storage.from(BUCKET).remove(uploaded)
+  const report = (step: string, error: { message: string } | null) => {
+    if (error) console.error(`[registerArtist] rollback ${step} failed for user ${userId}: ${error.message}`)
+  }
+  if (uploaded.length > 0) report("storage", (await admin.storage.from(ARTWORKS_BUCKET).remove(uploaded)).error)
   if (artistId) {
     const { data: works } = await admin.from("artworks").select("id").eq("artist_id", artistId)
     const ids = (works ?? []).map((w) => w.id)
     if (ids.length > 0) {
-      await admin.from("artwork_images").delete().in("artwork_id", ids)
-      await admin.from("artworks").delete().in("id", ids)
+      report("artwork_images", (await admin.from("artwork_images").delete().in("artwork_id", ids)).error)
+      report("artworks", (await admin.from("artworks").delete().in("id", ids)).error)
     }
   }
-  await admin.auth.admin.deleteUser(userId)
+  report("auth user", (await admin.auth.admin.deleteUser(userId)).error)
 }
 
 // One-step artist signup: account + profile + gallery + artworks with images, all sent to review at once.
@@ -114,6 +112,7 @@ export async function registerArtist(formData: FormData): Promise<RegisterResult
   // Prefer the configured site URL; the Origin header is only a fallback for local development.
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || (await headers()).get("origin")
   const supabase = await createClient()
+  const startedAt = Date.now()
   const { data, error } = await supabase.auth.signUp({
     email: input.email,
     password: input.password,
@@ -128,6 +127,12 @@ export async function registerArtist(formData: FormData): Promise<RegisterResult
     return { error: "Ese correo ya tiene cuenta." }
   }
   if (error || !data.user) return { error: GENERIC_ERROR }
+  // An existing but unconfirmed account comes back WITH identities and its old id. Only accounts created by this very
+  // request may be written to (or rolled back), so anything older is treated as "already registered".
+  if (Date.parse(data.user.created_at) < startedAt - CLOCK_SKEW_MS) {
+    if (data.session) await supabase.auth.signOut()
+    return { error: "Ese correo ya tiene cuenta." }
+  }
 
   const admin = createAdminClient()
   const userId = data.user.id
@@ -143,7 +148,7 @@ export async function registerArtist(formData: FormData): Promise<RegisterResult
 
     const galleryId = await insertGallery(admin, artist.id, input.gallery)
     for (const [i, artwork] of input.artworks.entries()) {
-      await insertArtwork(admin, artist.id, galleryId, artwork, images[i] as File, uploaded)
+      await insertArtwork(admin, artist.id, galleryId, artwork, images[i], uploaded)
     }
   } catch {
     if (data.session) await supabase.auth.signOut()
