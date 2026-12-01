@@ -20,7 +20,9 @@ function FieldError({ message }: { message?: string }) {
   return message ? <p className="text-sm text-destructive">{message}</p> : null
 }
 
-export function RentalRequestForm({ collectionId, monthlyPrice, defaultPlan = "anual" }: { collectionId: string; monthlyPrice: number; defaultPlan?: RentalPlan }) {
+type Props = { collectionId: string; monthlyPrice: number; account: { name: string; email: string }; defaultPlan?: RentalPlan }
+
+export function RentalRequestForm({ collectionId, monthlyPrice, account, defaultPlan = "anual" }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [folio, setFolio] = useState<{ folio: string; email: string } | null>(null)
   const {
@@ -35,8 +37,6 @@ export function RentalRequestForm({ collectionId, monthlyPrice, defaultPlan = "a
       plan: defaultPlan,
       frequency: PLANS[defaultPlan].frequencies[0],
       startDate: "",
-      clientName: "",
-      email: "",
       company: "",
       phone: "",
       spaceType: "",
@@ -54,7 +54,7 @@ export function RentalRequestForm({ collectionId, monthlyPrice, defaultPlan = "a
     setError(null)
     const result = await requestRental(values)
     if ("error" in result) setError(result.error)
-    else setFolio({ folio: result.folio, email: values.email })
+    else setFolio({ folio: result.folio, email: account.email })
   }
 
   if (folio) {
@@ -105,43 +105,42 @@ export function RentalRequestForm({ collectionId, monthlyPrice, defaultPlan = "a
         </div>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="clientName">Nombre</Label>
-          <Input id="clientName" autoComplete="name" aria-invalid={!!errors.clientName} {...register("clientName")} />
-          <FieldError message={errors.clientName?.message} />
+      <p className="font-mono text-xs uppercase tracking-[0.1em] text-ink-muted">
+        {account.name} · {account.email}
+      </p>
+
+      <details className="group flex flex-col gap-5 border-y border-border py-3">
+        <summary className="cursor-pointer font-mono text-xs uppercase tracking-[0.14em]">Más datos (opcional)</summary>
+        <div className="mt-5 flex flex-col gap-5">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="company">Empresa o negocio</Label>
+              <Input id="company" autoComplete="organization" {...register("company")} />
+              <FieldError message={errors.company?.message} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="phone">Teléfono</Label>
+              <Input id="phone" type="tel" autoComplete="tel" {...register("phone")} />
+              <FieldError message={errors.phone?.message} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="spaceType">Tipo de espacio</Label>
+              <Input id="spaceType" placeholder="Hotel, oficina, restaurante…" {...register("spaceType")} />
+              <FieldError message={errors.spaceType?.message} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="city">Ciudad</Label>
+              <Input id="city" autoComplete="address-level2" {...register("city")} />
+              <FieldError message={errors.city?.message} />
+            </div>
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="message">Mensaje</Label>
+            <Textarea id="message" rows={3} {...register("message")} />
+            <FieldError message={errors.message?.message} />
+          </div>
         </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="company">Empresa o negocio (opcional)</Label>
-          <Input id="company" autoComplete="organization" {...register("company")} />
-          <FieldError message={errors.company?.message} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="email">Correo</Label>
-          <Input id="email" type="email" autoComplete="email" aria-invalid={!!errors.email} {...register("email")} />
-          <FieldError message={errors.email?.message} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="phone">Teléfono (opcional)</Label>
-          <Input id="phone" type="tel" autoComplete="tel" {...register("phone")} />
-          <FieldError message={errors.phone?.message} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="spaceType">Tipo de espacio (opcional)</Label>
-          <Input id="spaceType" placeholder="Hotel, oficina, restaurante…" {...register("spaceType")} />
-          <FieldError message={errors.spaceType?.message} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="city">Ciudad (opcional)</Label>
-          <Input id="city" autoComplete="address-level2" {...register("city")} />
-          <FieldError message={errors.city?.message} />
-        </div>
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="message">Mensaje (opcional)</Label>
-        <Textarea id="message" rows={3} {...register("message")} />
-        <FieldError message={errors.message?.message} />
-      </div>
+      </details>
 
       {/* Honeypot: hidden from people and assistive tech, bots tend to fill it. */}
       <div aria-hidden className="absolute -left-[9999px]">

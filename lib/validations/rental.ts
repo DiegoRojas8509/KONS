@@ -10,8 +10,6 @@ export const rentalRequestSchema = z
     plan: z.enum(PLAN_IDS as [RentalPlan, ...RentalPlan[]], { error: "Elige un plan." }),
     frequency: z.enum(FREQUENCY_IDS as [PaymentFrequency, ...PaymentFrequency[]], { error: "Elige la frecuencia de pago." }),
     startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Elige la fecha de inicio."),
-    clientName: z.string().trim().min(2, "Escribe tu nombre.").max(120, "Máximo 120 caracteres."),
-    email: z.string().trim().toLowerCase().email("Escribe un correo válido.").max(254),
     company: optionalText(120),
     phone: optionalText(30),
     spaceType: optionalText(60),

@@ -6,7 +6,7 @@ import { Suspense } from "react"
 import { ArtworkCard } from "@/components/catalog/artwork-card"
 import { ArtImage } from "@/components/site/art-image"
 import { AvailabilityCalendar } from "@/components/catalog/availability-calendar"
-import { RentalRequestForm } from "@/components/catalog/rental-request-form"
+import { RentalSection } from "@/components/catalog/rental-section"
 import { getAdvisorLinks } from "@/lib/contact"
 import { getPublicCollection } from "@/lib/data/collections-public"
 import { formatMoney } from "@/lib/format"
@@ -84,7 +84,9 @@ async function CollectionDetail({ params }: { params: Promise<{ slug: string }> 
 
         <AvailabilityCalendar ranges={collection.availability} />
 
-        <RentalRequestForm collectionId={collection.id} monthlyPrice={collection.monthly_price} />
+        <Suspense fallback={<div className="h-40 border border-border" aria-hidden />}>
+          <RentalSection collectionId={collection.id} monthlyPrice={collection.monthly_price} slug={collection.slug} />
+        </Suspense>
 
         {(advisor.whatsapp || advisor.email) && (
           <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-border pt-5 font-mono text-xs uppercase tracking-[0.14em]">
