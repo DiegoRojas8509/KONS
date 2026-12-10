@@ -476,6 +476,21 @@ export type Database = {
         }
         Returns: string
       }
+      my_rental_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          collection_published: boolean
+          collection_slug: string
+          collection_title: string
+          created_at: string
+          end_date: string
+          folio: string
+          plan: Database["public"]["Enums"]["rental_plan"]
+          review_notes: string | null
+          start_date: string
+          status: Database["public"]["Enums"]["rental_status"]
+        }[]
+      }
       review_rental_request: {
         Args: { p_decision: string; p_id: string; p_notes?: string }
         Returns: undefined

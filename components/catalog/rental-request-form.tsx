@@ -65,6 +65,9 @@ export function RentalRequestForm({ collectionId, monthlyPrice, account }: Props
         <p className="font-mono text-xs uppercase tracking-[0.14em] text-ink-muted">Solicitud recibida</p>
         <p className="font-display text-4xl uppercase">{folio.folio}</p>
         <p className="text-sm">Un asesor te escribirá a {folio.email}.</p>
+        <Link href="/mis-rentas" className="mt-2 font-mono text-xs uppercase tracking-[0.14em] underline underline-offset-8">
+          Mis rentas
+        </Link>
       </div>
     )
   }

@@ -28,5 +28,11 @@ export async function reviewEntity(input: ReviewInput): Promise<{ error: string 
   }
 
   revalidatePath("/operador")
+  // Approving a work also puts it in its artist's collection (database), so the public pages change too.
+  if (parsed.data.entityType === "artwork" && parsed.data.decision === "approved") {
+    revalidatePath("/operador/colecciones", "layout")
+    revalidatePath("/catalogo", "layout")
+    revalidatePath("/")
+  }
   redirect(`/operador?tab=${parsed.data.entityType === "artist" ? "artistas" : "obras"}`)
 }

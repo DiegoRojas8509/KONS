@@ -32,8 +32,12 @@ export async function AccountNav() {
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
   return (
     <>
-      {/* Renters have no panel: they only sign in to request a collection. */}
-      {profile?.role !== "client" && (
+      {/* Renters have no panel: they request collections and check on those requests. */}
+      {profile?.role === "client" ? (
+        <Link href="/mis-rentas" className={navLink}>
+          Mis rentas
+        </Link>
+      ) : (
         <Link href={homePathForRole(profile?.role)} className={navLink}>
           Mi panel
         </Link>
