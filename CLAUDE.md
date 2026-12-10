@@ -80,7 +80,8 @@ Si una tarea te lleva a tocar algo de esta lista, detente y pregunta.
 ### Notas del proyecto ya inicializado
 - **Next.js 16**: lee `AGENTS.md` y `node_modules/next/dist/docs/` antes de escribir código; hay cambios (p. ej. `middleware` ahora es `proxy.ts`, `cookies()` es async, Cache Components activo).
 - Clientes de Supabase en `lib/supabase/`: `client.ts` (browser), `server.ts` (usuario, RLS), `admin.ts` (service role, solo server actions). Tipos en `database.types.ts`: regenerarlos tras cada migración.
-- `@hookform/resolvers` va en v5 y se instala con `--legacy-peer-deps` (la v6 choca con peers opcionales).
+- `@hookform/resolvers` va en v5 (la v6 choca con peers opcionales). El `package-lock.json` debe pasar `npm ci` sin opciones: instala sin `--legacy-peer-deps`.
+- `experimental.agentUpgrade: false` en `next.config.ts`: Next no agrega a `AGENTS.md` instrucciones de actualización para agentes. Las vulnerabilidades se revisan con `npm audit`.
 - El proyecto vive en Documents (iCloud): `node_modules/` y `.next/` pueden sincronizarse; si estorba, usa `~/Documents/CLAUDE/repositorio/plugins/sistema/scripts/liberar-espacio.sh`.
 
 - **Dinero vs. medidas:** en renta y precio la coma es separador de miles (`1,500` = 1500); en medidas es decimal (`1,80` = 1.8). Usa `parseMoney` / `parseDecimal` de `lib/validations/artwork.ts`.

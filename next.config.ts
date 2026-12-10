@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   // One-step signup sends every artwork photo in a single Server Action. Vercel caps request bodies at 4.5 MB.
   experimental: {
     serverActions: { bodySizeLimit: "4.5mb" },
+    // Keeps `next dev` from adding "obey upgrade reminders" instructions for AI agents to AGENTS.md.
+    agentUpgrade: false,
   },
   partialPrefetching: true,
   turbopack: {
